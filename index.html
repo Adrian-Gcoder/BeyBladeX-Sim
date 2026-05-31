@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <title>BEYBLADE X 全型號自由改名改裝模擬器</title>
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, Arial, sans-serif; background: #121212; color: #fff; text-align: center; padding: 20px; margin: 0; }
+        h1 { color: #ffcc00; margin-bottom: 5px; font-size: 24px; }
+        .subtitle { color: #aaa; font-size: 13px; margin-bottom: 20px; }
+        .workbench { display: flex; justify-content: center; gap: 25px; margin: 0 auto 20px auto; background: #1e1e1e; padding: 20px; border-radius: 12px; max-width: 600px; border: 1px solid #333; }
+        .slot { width: 140px; height: 160px; background: #2a2a2a; border: 3px dashed #555; border-radius: 10px; display: flex; flex-direction: column; align-items: center; justify-content: center; position: relative; cursor: pointer; }
+        .slot::after { content: attr(data-label); position: absolute; bottom: 5px; font-size: 11px; color: #777; font-weight: bold; }
+        .result { font-size: 22px; color: #ffcc00; margin: 15px auto; font-weight: bold; background: #222; display: inline-block; padding: 8px 25px; border-radius: 30px; border: 1px solid #ffcc00; }
+        .container { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; max-width: 1200px; margin: 0 auto; height: calc(100vh - 320px); min-height: 480px; }
+        .pool { background: #1a1a1a; padding: 12px; border-radius: 10px; border: 1px solid #2d2d2d; display: flex; flex-direction: column; }
+        .pool h3 { margin: 0 0 10px 0; font-size: 16px; padding-bottom: 8px; border-bottom: 2px solid; }
+        .pool-b h3 { color: #ff4d4d; border-color: #ff4d4d; }
+        .pool-r h3 { color: #33ccff; border-color: #33ccff; }
+        .pool-bit h3 { color: #33cc66; border-color: #33cc66; }
+        .items-grid { flex: 1; overflow-y: auto; display: grid; grid-template-columns: repeat(auto-fill, minmax(95px, 1fr)); gap: 8px; padding-right: 4px; }
+        .item { padding: 6px; background: #262626; border: 1px solid #3d3d3d; border-radius: 6px; cursor: grab; display: flex; flex-direction: column; align-items: center; justify-content: center; user-select: none; }
+        .item:hover { background: #363636; border-color: #666; }
+        .img-preview { width: 60px; height: 60px; background: #1a1a1a; border: 1px dashed #555; border-radius: 4px; display: flex; align-items: center; justify-content: center; font-size: 10px; color: #666; overflow: hidden; background-size: cover; background-position: center; margin-bottom: 5px; }
+        
+        /* ✍️ 密技：可編輯名字的輸入框樣式 */
+        .item-name-input { font-size: 11px; text-align: center; font-weight: bold; margin-bottom: 5px; width: 85px; background: #1a1a1a; color: #fff; border: 1px solid #444; border-radius: 3px; padding: 2px 0; }
+        .item-name-input:focus { border-color: #ffcc00; outline: none; background: #222; }
+        
+        .upload-btn { font-size: 9px; background: #444; color: #fff; padding: 2px 6px; border-radius: 3px; cursor: pointer; border: none; }
+        .upload-btn:hover { background: #555; }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: #111; }
+        ::-webkit-scrollbar-thumb { background: #333; border-radius: 3px; }
+    </style>
+</head>
+<body>
+    <h1>⚔️ BEYBLADE X 全型號自由改名改裝模擬器 ⚙️</h1>
+    <div class="subtitle">可以直接在零件卡片的【文字框內改名】！點擊「📷 上傳」可附上圖片，上傳後即可拖拽組裝。</div>
+    <div class="workbench">
+        <div class="slot" id="sb" data-type="b" data-label="戰刃 (Blade)"></div>
+        <div class="slot" id="sr" data-type="r" data-label="輪盤 (Ratchet)"></div>
+        <div class="slot" id="sbit" data-type="bit" data-label="軸心 (Bit)"></div>
+    </div>
+    <div class="result" id="res">請拖入零件組裝</div>
+    <div class="container">
+        <div class="pool pool-b"><h3>戰刃本體 (Blade)</h3><div class="items-grid" id="p-b"></div></div>
+        <div class="pool pool-r"><h3>輪盤規格 (Ratchet)</h3><div class="items-grid" id="p-r"></div></div>
+        <div class="pool pool-bit"><h3>軸心代號 (Bit)</h3><div class="items-grid" id="p-bit"></div></div>
+    </div>
+<script>
+const blades = ["烈鯊鱗甲", "暴龍節拍", "鈷藍青龍", "翔龍神劍", "煉獄惡鎚", "翼龍波動", "騎士護甲", "巫師幻棍", "鳳凰飛翼", "巫師孤光", "地獄犬烈焰", "煉獄勇者", "翔龍破壞劍", "巫師幻杖", "鋼鐵俠", "巫師弩箭", "飛龍狂風", "毒液", "蜘蛛俠", "烈鯊利刃", "雷霆魔龍", "達斯維達", "勝利武神", "聖潔白虎", "盧克天行者", "騎士長槍", "雄獅獵爪", "丁賈倫", "騎士護盾", "緋紅迦樓羅", "古道恩總督", "獅王銳爪", "武士剎刃", "三角龍壓", "犀牛號角", "煉獄魔鐮", "翔龍雙刃", "忍者幻影", "侏羅紀聯名套裝", "煉獄鎖鏈", "鳳凰炎羽", "武士聖劍", "神護魔龍", "凶羊戩擊", "觸角幻刺", "魔像巨石", "時鐘幽景", "烈焰朱雀", "烈風天馬", "暴龍咆哮", "銀牙白虎", "異界聖劍", "威震天", "鈷藍魔龍", "猛獁長牙", "紅蜘蛛", "豬鯊鰭刃", "滅霸", "木乃伊詛咒", "隕石青龍", "暴風巨神", "暴風戰龍", "毒蜥刺槍", "擎天柱", "擎天聖", "漆黑護殼", "斯芬克斯", "戰鯨波浪", "青銅玄武", "白銀戰狼", "狂熊銳爪", "衝擊魔龍", "幽靈圓環", "煉獄孤光", "犀牛死神", "英仙幽暗", "妖狐凶尾", "地獄犬幽暗", "天馬轟烈", "天陽光噬", "天陽勇者", "天馬凶尾", "戰狼狩獵", "帝皇霸權", "鳳凰炎光", "龍王閃擊", "騎士堡壘", "邪神狂怒", "天馬轟烈(紅)"];
+const ratchets = ["0-60", "0-70", "0-80", "1-50", "1-60", "1-70", "1-80", "2-60", "2-70", "2-80", "3-60", "3-70", "3-80", "3-85", "4-50", "4-55", "4-60", "4-70", "4-80", "5-60", "5-70", "5-80", "6-60", "6-70", "6-80", "7-55", "7-60", "7-70", "7-80", "8-70", "9-60", "9-65", "9-70", "9-80", "M-85"];
+const bits = ["A 軸", "B 軸", "C 軸", "D 軸", "E 軸", "F 軸", "G 軸", "H 軸", "I 軸", "J 軸", "K 軸", "L 軸", "M 軸", "N 軸", "O 軸", "P 軸", "Q 軸", "R 軸", "S 軸", "T 軸", "U 軸", "V 軸", "W 軸", "Y 軸", "Z 軸", "BS 軸", "DB 軸", "FB 軸", "GB 軸", "GF 軸", "GP 軸", "GN 軸", "GR 軸", "HN 軸", "HT 軸", "LF 軸", "LR 軸", "LO 軸", "MN 軸", "OP 軸", "RA 軸", "TK 軸", "TR 軸", "TP 軸", "UN 軸", "UF 軸", "WB 軸", "WW 軸"];
+
+function init() {
+    const pb = document.getElementById('p-b'), pr = document.getElementById('p-r'), pbit = document.getElementById('p-bit');
+    blades.forEach((x, i) => pb.appendChild(createCard(x, 'b', `b${i}`)));
+    ratchets.forEach((x, i) => pr.appendChild(createCard(x, 'r', `r${i}`)));
+    bits.forEach((x, i) => pbit.appendChild(createCard(x, 'bit', `bit${i}`)));
+    
+    let d = null;
+    document.addEventListener("dragstart", e => { if(e.target.closest('.item')) d = e.target.closest('.item'); });
+    document.querySelectorAll(".slot").forEach(s => {
+        s.addEventListener("dragover", e => e.preventDefault());
+        s.addEventListener("drop", function() {
+            if (d && d.dataset.type === this.dataset.type) {
+                if (this.children.length > 0) document.getElementById('p-' + d.dataset.type).appendChild(this.children[0]);
+                this.appendChild(d);
+                update();
+            }
+        });
+        s.addEventListener("click", function(e) {
+            if(e.target.classList.contains('item-name-input')) return; // 防止點擊輸入框時觸發拆解
+            const card = e.target.closest('.item');
+            if (card && this.contains(card)) {
+                document.getElementById('p-' + card.dataset.type).appendChild(card);
+                update();
+            }
+        });
+    });
+}
+
+function createCard(name, type, id) {
+    const card = document.createElement('div');
+    card.className = 'item'; card.draggable = true; card.dataset.type = type; card.id = id;
+    
+    const imgDiv = document.createElement('div');
+    imgDiv.className = 'img-preview'; imgDiv.innerText = '待上傳';
+    
+    // ✍️ 核心改動：將純文字改成 Input 框
+    const input = document.createElement('input');
+    input.type = 'text'; input.className = 'item-name-input'; input.value = name;
+    input.addEventListener('click', (e) => e.stopPropagation()); // 防止點擊輸入框時觸發拖拽或拆解
+    input.addEventListener('input', update); // 名字一改，即時連動上方結果
+    
+    const fileInput = document.createElement('input');
+    fileInput.type = 'file'; fileInput.accept = 'image/*'; fileInput.style.display = 'none';
+    fileInput.addEventListener('change', function(e) {
+        const file = e.target.files[0];
+        if (file) {
+            const reader = new FileReader();
+            reader.onload = function(event) { imgDiv.style.backgroundImage = `url('${event.target.result}')`; imgDiv.innerText = ''; };
+            reader.readAsDataURL(file);
+        }
+    });
+    
+    const btn = document.createElement('button');
+    btn.className = 'upload-btn'; btn.innerText = '📷 上傳';
+    btn.addEventListener('click', (e) => { e.stopPropagation(); fileInput.click(); });
+    
+    card.appendChild(imgDiv); card.appendChild(input); card.appendChild(btn); card.appendChild(fileInput);
+    return card;
+}
+
+function update() {
+    let b = document.getElementById("sb").querySelector('.item-name-input')?.value || "？";
+    let r = document.getElementById("sr").querySelector('.item-name-input')?.value || "？";
+    let t = document.getElementById("sbit").querySelector('.item-name-input')?.value || "？";
+    document.getElementById("res").innerText = (b!=="？" && r!=="？" && t!=="？") ? `🔥 ${b} ${r} ${t} 🔥` : `${b} - ${r} - ${t}`;
+}
+init();
+</script>
+</body>
+</html>
